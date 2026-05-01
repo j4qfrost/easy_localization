@@ -219,16 +219,30 @@ String _resolve(Map<String, dynamic> translations, bool? skipUnnecessaryKeys,
     }
 
     if (!_preservedKeywords.contains(key)) {
+      final value = translations[key];
+      // Attach the default-language text as a dartdoc comment when the
+      // value is a leaf string. Helps consumers identify which key to use
+      // without grepping the JSON. (#777)
+      final doc = value is String ? _docComment(value) : '';
       accKey != null && !ignoreKey
           ? fileContent +=
-              '  static const ${accKey.replaceAll('.', '_')}_$key = \'$accKey.$key\';\n'
+              '$doc  static const ${accKey.replaceAll('.', '_')}_$key = \'$accKey.$key\';\n'
           : !ignoreKey
-              ? fileContent += '  static const $key = \'$key\';\n'
+              ? fileContent += '$doc  static const $key = \'$key\';\n'
               : null;
     }
   }
 
   return fileContent;
+}
+
+/// Format a leaf translation value as a dartdoc comment block. Splits on
+/// newlines so multi-line strings stay readable; returns the empty string
+/// for empty values so we don't emit `///` with nothing after it.
+String _docComment(String value) {
+  if (value.isEmpty) return '';
+  final body = value.split('\n').map((line) => '  /// $line').join('\n');
+  return '$body\n';
 }
 
 Future _writeJson(
